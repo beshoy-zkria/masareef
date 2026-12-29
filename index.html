@@ -163,7 +163,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:
 .where-head h1{font-size:27px;font-weight:800;margin:26px 0 1px;letter-spacing:-.3px}
 .where-head p{font-size:12px;color:var(--muted);margin-bottom:12px}
 .save-card .hero-sub{font-size:12px;color:rgba(255,255,255,.72);margin:0 0 11px}
-.save-card .hero-bar{margin:0 0 6px}
+.income-line{font-size:11.5px;color:rgba(255,255,255,.62);margin-top:9px}
 .legend{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;
   color:rgba(255,255,255,.75)}
 .legend span{display:flex;align-items:center;gap:5px}
@@ -224,6 +224,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:
 .field{display:flex;flex-direction:column;gap:1px;background:#f4f8f6;border-radius:14px;
   padding:8px 13px;margin-top:9px}
 .field span{font-size:11.5px;color:var(--muted)}
+.field em{font-size:10.5px;color:#a9b8b3;font-style:normal;margin-top:1px}
 .field input{border:0;background:none;font-family:inherit;font-size:17px;font-weight:700;
   color:var(--ink);padding:0;outline:none;width:100%;direction:ltr;text-align:right}
 .sheet .hint-sm{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:9px}
@@ -307,11 +308,10 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:
     </header>
 
     <div class="hero save-card">
-      <p class="hero-label">اللي وفرته الشهر ده</p>
-      <div class="hero-amount"><span id="savedAmt">٠</span><span class="cur">ج</span></div>
-      <p class="hero-sub" id="savedSub">دخل ٠ − صرف ٠</p>
-      <div class="bar hero-bar"><i id="spendBar" style="width:0%"></i></div>
-      <div class="legend"><span id="legendSave">وفّرت ٠٪</span><span id="legendSpend">صرف ٠٪</span></div>
+      <p class="hero-label">فاضل من رصيدك</p>
+      <div class="hero-amount"><span id="savedAmt">0</span><span class="cur">ج</span></div>
+      <p class="hero-sub" id="savedSub">صرفت لحد دلوقتي 0 ج</p>
+      <p class="income-line" id="incomeLine">صرفت الشهر ده 0 ج</p>
     </div>
 
     <div class="sec-head">
@@ -370,10 +370,10 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:
       <h2>إعدادات الشهر</h2>
       <button class="sheet-close" id="sheetClose">تم</button>
     </div>
-    <label class="field"><span>الرصيد الافتتاحي (ج)</span><input id="fOpening" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
-    <label class="field"><span>الدخل الشهري (ج)</span><input id="fIncome" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+    <label class="field"><span>فلوسي دلوقتي (ج)</span><input id="fOpening" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><em>حدّثها كل ما تقبض</em></label>
+    <label class="field"><span>دخلي في الشهر (ج)</span><input id="fIncome" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
     <label class="field"><span>سقف الصرف الشهري (ج)</span><input id="fCap" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
-    <p class="hint-sm">معايا كام = الرصيد الافتتاحي + الدخل − الصرف. سقف الصرف بيطلع تحذير لما توصل ٨٠٪ منه.</p>
+    <p class="hint-sm">«معايا كام» = فلوسي دلوقتي − كل اللي صرفته من أول ما بدأت. الدخل بيتستخدم في إحصائية الشهر بس. سقف الصرف بيطلع تحذير لما توصل ٨٠٪ منه.</p>
     <button class="save" id="btnSheetSave">حفظ</button>
   </div>
 </div>
@@ -447,7 +447,7 @@ function fullDate(){ var d=new Date(); return dg(d.getDate())+' '+MONTHS[d.getMo
 function catById(id){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i]; return CATS[3]; }
 function txOf(key){ return S.tx.filter(function(t){ return monthKey(new Date(t.ts))===key }); }
 function sumOf(l){ return l.reduce(function(a,t){ return a+(+t.amt||0) },0); }
-function balance(key){ return (+S.opening||0)+(+S.income||0)-sumOf(txOf(key)); }
+function balance(){ return (+S.opening||0)-sumOf(S.tx); }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c] }) }
 
 function toast(msg){
@@ -472,7 +472,7 @@ function renderHome(){
   var now=new Date(), k=monthKey(now), month=txOf(k), spent=sumOf(month);
   var today=sumOf(S.tx.filter(function(t){ return dayStart(new Date(t.ts))===dayStart(now) }));
   $('#homeDate').textContent=todayLabel();
-  $('#homeBalance').textContent=fmt(balance(k));
+  $('#homeBalance').textContent=fmt(balance());
   $('#homeToday').textContent=money(today);
   $('#homeMonth').textContent=money(spent);
   var cap=+S.cap||0, bar=$('#homeBar');
@@ -523,15 +523,13 @@ function prevKey(k){ var a=keyYM(k),d=new Date(a.y,a.m-1,15); return monthKey(d)
 function nextKey(k){ var a=keyYM(k),d=new Date(a.y,a.m+1,15); return monthKey(d); }
 
 function renderWhere(){
-  var k=curKey(), list=txOf(k), total=sumOf(list), income=+S.income||0, opening=+S.opening||0;
-  var saved=opening+income-total;
+  var k=curKey(), list=txOf(k), total=sumOf(list), income=+S.income||0;
   $('#whereDate').textContent=fullDate();
-  $('#savedAmt').textContent=fmt(saved);
-  $('#savedSub').textContent=(opening>0?('الرصيد '+money(opening)+' + '):'')+'دخل '+money(income)+' − صرف '+money(total);
-  var spendP=income>0?Math.min(100,total/income*100):(total>0?100:0);
-  $('#spendBar').style.width=spendP.toFixed(1)+'%';
-  $('#legendSpend').textContent='صرف '+pct(spendP);
-  $('#legendSave').textContent='وفّرت '+pct(income>0?Math.max(0,100-spendP):0);
+  $('#savedAmt').textContent=fmt(balance());
+  $('#savedSub').textContent='صرفت لحد دلوقتي '+money(sumOf(S.tx));
+  $('#incomeLine').textContent=income>0
+    ? 'دخلك الشهر ده '+money(income)+' · صرفت منه '+money(total)+' ('+pct(total/income*100)+')'
+    : 'صرفت الشهر ده '+money(total);
   $('#catTotal').textContent='من '+money(total);
 
   var rows=CATS.map(function(c){
