@@ -1,4 +1,4 @@
-const CACHE='masareef-v2';
+const CACHE='masareef-v3';
 const ASSETS=[
   './','./index.html','./manifest.webmanifest',
   './cairo-arabic.woff2','./cairo-latin.woff2',
@@ -16,13 +16,17 @@ self.addEventListener('fetch',function(e){
   var req=e.request;
   if(req.method!=='GET') return;
   if(req.mode==='navigate'){
-    e.respondWith(caches.match('./index.html').then(function(r){
-      return r || fetch(req).then(function(res){
-        var copy=res.clone();
-        caches.open(CACHE).then(function(c){ c.put('./index.html',copy) });
+    e.respondWith(
+      fetch(req).then(function(res){
+        if(res && res.status===200){
+          var copy=res.clone();
+          caches.open(CACHE).then(function(c){ c.put('./index.html',copy) });
+        }
         return res;
-      }).catch(function(){ return caches.match('./') });
-    }));
+      }).catch(function(){
+        return caches.match('./index.html').then(function(r){ return r || caches.match('./') });
+      })
+    );
     return;
   }
   e.respondWith(caches.match(req).then(function(r){
