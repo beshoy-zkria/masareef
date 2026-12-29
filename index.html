@@ -38,7 +38,7 @@ h1,h2,p,ul,li{margin:0;padding:0}
 ul{list-style:none}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 [hidden]{display:none!important}
-#app{max-width:480px;margin:0 auto;padding:0 23px 108px}
+#app{max-width:480px;margin:0 auto;padding:0 23px 122px}
 
 .view{display:none}
 .view.is-active{display:block;animation:fade .16s ease}
@@ -509,10 +509,11 @@ function prevKey(k){ var a=keyYM(k),d=new Date(a.y,a.m-1,15); return monthKey(d)
 function nextKey(k){ var a=keyYM(k),d=new Date(a.y,a.m+1,15); return monthKey(d); }
 
 function renderWhere(){
-  var k=curKey(), list=txOf(k), total=sumOf(list), income=+S.income||0, saved=income-total;
+  var k=curKey(), list=txOf(k), total=sumOf(list), income=+S.income||0, opening=+S.opening||0;
+  var saved=opening+income-total;
   $('#whereDate').textContent=fullDate();
   $('#savedAmt').textContent=fmt(saved);
-  $('#savedSub').textContent='دخل '+money(income)+' − صرف '+money(total);
+  $('#savedSub').textContent=(opening>0?('الرصيد '+money(opening)+' + '):'')+'دخل '+money(income)+' − صرف '+money(total);
   var spendP=income>0?Math.min(100,total/income*100):(total>0?100:0);
   $('#spendBar').style.width=spendP.toFixed(1)+'%';
   $('#legendSpend').textContent='صرف '+pct(spendP);
