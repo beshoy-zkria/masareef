@@ -1,8 +1,8 @@
-const CACHE='masareef-v1';
+const CACHE='masareef-v2';
 const ASSETS=[
   './','./index.html','./manifest.webmanifest',
   './cairo-arabic.woff2','./cairo-latin.woff2',
-  './icon-192.png','./icon-512.png','./icon-512-maskable.png','./apple-touch-icon.png'
+  './icon-192%20(2).png','./icon-512%20(2).png','./icon-512-maskable%20(2).png','./apple-touch-icon%20(2).png'
 ];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS) }).then(function(){ return self.skipWaiting() }));
