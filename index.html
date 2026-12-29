@@ -117,6 +117,16 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:
 .cat.is-on{background:var(--card);color:#fff}
 .cat.is-on .ico{background:rgba(255,255,255,.13);color:#fff}
 
+.note-field{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;
+  padding:0 13px;height:46px;margin:0 0 12px;border:1.5px solid transparent}
+.note-field .note-ico{width:16px;height:16px;flex:none;stroke:#9aa8a3;stroke-width:1.9}
+.note-field input{border:0;background:none;font-family:inherit;font-size:14px;width:100%;outline:none;
+  color:var(--ink);padding:0}
+.note-field input::placeholder{color:#9aa8a3}
+.note-field.is-hot{border-color:#9fe3d1;background:#f1fbf7}
+.note-field.is-hot .note-ico{stroke:var(--teal)}
+.note-field.is-hot input::placeholder{color:#0f9e83;font-weight:600}
+#view-add.typing .keypad{display:none}
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7.6px;direction:ltr}
 .key{height:46px;border-radius:13px;background:#fff;color:var(--ink);font-size:21px;font-weight:700;
   display:grid;place-items:center}
@@ -266,6 +276,10 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:
     <div class="add-amount"><span id="addAmount">٠</span><span class="cur">ج</span></div>
     <p class="add-sub" id="addSub">النهاردة صرفت ٠ ج</p>
     <div class="cats" id="catGrid"></div>
+    <label class="note-field" id="noteField">
+      <svg viewBox="0 0 24 24" class="note-ico"><path d="M4 6.5h16M4 12h11M4 17.5h7"/></svg>
+      <input id="txNote" type="text" maxlength="40" placeholder="كتبت في إيه؟ (اختياري)" autocomplete="off">
+    </label>
     <div class="keypad" id="keypad"></div>
     <button class="save" id="btnSave">حفظ</button>
     <button class="del" id="btnDelete" hidden>امسح الحركة</button>
@@ -403,7 +417,7 @@ function load(){
 function save(){ try{ localStorage.setItem(STORE,JSON.stringify(S)); }catch(e){ toast('مش قادر أحفظ على الجهاز'); } }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
-function dg(s){ return String(s).replace(/[0-9]/g,function(c){return AR[+c]}); }
+function dg(s){ return String(s); }
 function fmt(n){
   var neg=n<0; n=Math.abs(n);
   var r=Math.round(n*100)/100, p=String(r).split('.');
@@ -482,7 +496,7 @@ function rowHTML(t){
   var c=catById(t.cat);
   return '<li><button class="tx-row" data-edit="'+t.id+'">'+
     '<span class="tx-ico">'+ic(c.icon)+'</span>'+
-    '<span class="tx-txt"><span class="tx-name">'+esc(c.name)+'</span><span class="tx-sub">'+esc(c.name)+' · '+timeStr(t.ts)+'</span></span>'+
+    '<span class="tx-txt"><span class="tx-name">'+esc(c.name)+'</span><span class="tx-sub">'+esc(t.note||c.name)+' · '+timeStr(t.ts)+'</span></span>'+
     '<span class="tx-amt">-'+money(t.amt)+'</span></button></li>';
 }
 
@@ -559,7 +573,7 @@ function renderWhere(){
   }
 }
 
-var add={amt:'',cat:null,editId:null};
+var add={amt:'',cat:null,editId:null,note:''};
 function groupDigits(s){
   var p=String(s).split('.'), i=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
   return dg(p[1]!==undefined?i+'.'+p[1]:i);
@@ -575,13 +589,18 @@ function renderAdd(){
   $('#btnSave').innerHTML=(add.editId?'حفظ التعديل':'حفظ')+' <svg class="chk" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>';
   $('#btnDelete').hidden=!add.editId;
   $('#btnDelete').textContent='امسح الحركة';
+  var nf=$('#noteField'), ni=$('#txNote');
+  ni.value=add.note||'';
+  var isOther=(add.cat==='other');
+  nf.classList.toggle('is-hot',isOther);
+  ni.placeholder=isOther?'مثلاً: شاحن موبايل':'كتبت في إيه؟ (اختياري)';
 }
 function openAdd(id){
   if(id){
     var t=S.tx.filter(function(x){ return x.id===id })[0];
-    if(t){ add={amt:String(t.amt),cat:t.cat,editId:t.id}; go('add'); return; }
+    if(t){ add={amt:String(t.amt),cat:t.cat,editId:t.id,note:t.note||''}; go('add'); return; }
   }
-  add={amt:'',cat:S.lastCat||'food',editId:null};
+  add={amt:'',cat:S.lastCat||'food',editId:null,note:''};
   go('add');
 }
 function keypadHTML(){
@@ -603,11 +622,14 @@ function saveTx(){
   var v=parseFloat(add.amt);
   if(!v||v<=0){ toast('اكتب المبلغ الأول'); return; }
   var cat=add.cat||'food';
+  var note=(add.note||'').trim().slice(0,40);
   if(add.editId){
-    S.tx.forEach(function(t){ if(t.id===add.editId){ t.amt=v; t.cat=cat; } });
+    S.tx.forEach(function(t){ if(t.id===add.editId){ t.amt=v; t.cat=cat; if(note) t.note=note; else delete t.note; } });
     toast('اتعدّلت');
   }else{
-    S.tx.push({id:uid(),amt:v,cat:cat,ts:Date.now()});
+    var row={id:uid(),amt:v,cat:cat,ts:Date.now()};
+    if(note) row.note=note;
+    S.tx.push(row);
     S.lastCat=cat; toast('اتسجّلت');
   }
   save();
@@ -616,7 +638,7 @@ function saveTx(){
     var spent=sumOf(txOf(monthKey(new Date())));
     if(spent>=cap*0.8) setTimeout(function(){ toast('وصلت '+pct(spent/cap*100)+' من سقف الشهر'); },1200);
   }
-  add={amt:'',cat:cat,editId:null};
+  add={amt:'',cat:cat,editId:null,note:''};
   go('home');
 }
 
@@ -649,6 +671,10 @@ function wire(){
     var k=e.target.closest('[data-key]');
     if(k){ pressKey(k.dataset.key); return; }
   });
+  var ni=$('#txNote');
+  ni.addEventListener('input',function(){ add.note=this.value; });
+  ni.addEventListener('focus',function(){ $('#view-add').classList.add('typing'); });
+  ni.addEventListener('blur',function(){ $('#view-add').classList.remove('typing'); });
   $('#btnAdd').onclick=function(){ openAdd(); };
   $('#btnBack').onclick=function(){ go('home'); };
   $('#btnSave').onclick=saveTx;
