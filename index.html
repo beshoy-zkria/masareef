@@ -527,8 +527,9 @@ function renderWhere(){
   $('#whereDate').textContent=fullDate();
   $('#savedAmt').textContent=fmt(balance());
   $('#savedSub').textContent='صرفت لحد دلوقتي '+money(sumOf(S.tx));
-  $('#incomeLine').textContent=income>0
-    ? 'دخلك الشهر ده '+money(income)+' · صرفت منه '+money(total)+' ('+pct(total/income*100)+')'
+  var isCurrentMonth=(k===monthKey(new Date()));
+  $('#incomeLine').textContent=(isCurrentMonth&&income>0)
+    ? 'دخلك الشهري '+money(income)+' · صرفت منه '+money(total)+' ('+pct(total/income*100)+')'
     : 'صرفت الشهر ده '+money(total);
   $('#catTotal').textContent='من '+money(total);
 
